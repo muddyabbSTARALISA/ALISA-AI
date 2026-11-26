@@ -42,13 +42,13 @@ jobs:
       - name: Check Python syntax
         shell: pwsh
         run: |
-          python -m compileall -q "$env:PROJECT_ROOT/main.py" "$env:PROJECT_ROOT/alice"
+          python -m compileall -q "$env:PROJECT_ROOT/main.py" "$env:PROJECT_ROOT/alice" "$env:PROJECT_ROOT/companion"
 
       - name: Build standalone EXE
         shell: pwsh
         run: |
           Set-Location $env:PROJECT_ROOT
-          python -m PyInstaller --noconfirm --clean --onefile --windowed --name "ALICE AI" --collect-all PySide6 --hidden-import shiboken6 --add-data "assets;assets" --add-data "personality;personality" main.py
+          python -m PyInstaller --noconfirm --clean --onefile --windowed --name "ALICE AI" --collect-all PySide6 --hidden-import shiboken6 --collect-all vosk --collect-all sounddevice --collect-all PIL --collect-all pycaw --collect-all comtypes --add-data "assets;assets" --add-data "personality;personality" --add-data "companion;companion" main.py
           if (!(Test-Path "dist/ALICE AI.exe")) { throw "EXE was not created." }
           Get-Item "dist/ALICE AI.exe" | Format-List Name,Length
 
