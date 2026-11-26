@@ -1,0 +1,49 @@
+name: Build Unified ALICE AI for Windows
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'ALICE_AI_Unified_Companion_v1.zip'
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+      - name: Extract unified source
+        shell: pwsh
+        run: |
+          if (!(Test-Path 'ALICE_AI_Unified_Companion_v1.zip')) { throw 'Upload ALICE_AI_Unified_Companion_v1.zip to the repository root first.' }
+          Expand-Archive -Path 'ALICE_AI_Unified_Companion_v1.zip' -DestinationPath 'src' -Force
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install dependencies
+        shell: pwsh
+        working-directory: src
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements.txt pyinstaller
+      - name: Check Python syntax
+        shell: pwsh
+        working-directory: src
+        run: python -m compileall -q main.py alice companion
+      - name: Build Windows EXE
+        shell: pwsh
+        working-directory: src
+        run: |
+          python -m PyInstaller --noconfirm --clean --onefile --windowed --name 'ALICE AI' --collect-all PySide6 --hidden-import shiboken6 --collect-all vosk --collect-all sounddevice --collect-all PIL --collect-all pycaw --collect-all comtypes --collect-all cffi --hidden-import tkinter --hidden-import tkinter.font --hidden-import _tkinter --hidden-import _cffi_backend --add-data 'assets;assets' --add-data 'personality;personality' --add-data 'companion;companion' main.py
+          if (!(Test-Path 'dist/ALICE AI.exe')) { throw 'EXE was not created' }
+      - name: Upload EXE artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ALICE-AI-Unified-Windows
+          path: src/dist/ALICE AI.exe
+          if-no-files-found: error
+          retention-days: 14
